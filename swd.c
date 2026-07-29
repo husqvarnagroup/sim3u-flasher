@@ -182,8 +182,7 @@ static int swd_transfer(swd_ctx_t *ctx, uint8_t req, int write, uint32_t *data)
         }
     }
 
-    /* Idle clocks after transfer */
-    clock_idle(ctx, 8);
+    clock_idle(ctx, SWD_IDLE_CLOCKS);
     return ack;
 }
 
@@ -347,6 +346,48 @@ int swd_mem_read_block(swd_ctx_t *ctx, uint32_t addr, uint32_t *buf,
         addr += chunk * 4;
     }
     return 0;
+}
+
+/* Stream values into a single address: CSW auto-increment off so every DRW
+   write lands on the same register, one TAR write, then back-to-back writes
+   with no address phase in between. RDBUFF at the end waits for the last
+   posted write to retire before the caller assumes it happened. */
+int swd_mem_write_fixed(swd_ctx_t *ctx, uint32_t addr, const uint32_t *vals,
+                        uint32_t count)
+{
+    int ret = -1;
+
+    if (ap_write(ctx, AP_CSW, AP_CSW_VAL_NOINC) != 0) {
+        goto out;
+    }
+    if (ap_write(ctx, AP_TAR, addr) != 0) {
+        goto out;
+    }
+    uint8_t req = 0;
+    if (ap_request(ctx, 0, AP_DRW, &req) != 0) {
+        goto out;
+    }
+
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t val = vals[i];
+        if (swd_transfer_retry(ctx, req, 1, &val, "AP fixed write") != 0) {
+            goto out;
+        }
+    }
+
+    uint32_t flush = 0;
+    if (swd_dp_read(ctx, DP_RDBUFF, &flush) != 0) {
+        goto out;
+    }
+
+    ret = 0;
+
+out:
+    /* Leave the AP in the auto-increment mode every other caller expects */
+    if (ap_write(ctx, AP_CSW, AP_CSW_VAL) != 0) {
+        ret = -1;
+    }
+    return ret;
 }
 
 /*
