@@ -25,8 +25,7 @@ static void usage(const char *prog)
             "Env:\n"
             "  SWD_DELAY=N   extra dummy register reads per clock half-period "
             "(default 0)\n"
-            "  SWD_SOC=NAME  host SoC: mt7688 or at91sam9x5 (default: "
-            "auto-detect)\n"
+            "  SWD_SOC=NAME  host SoC (default: auto-detect)\n"
             "  SWD_SWCLK=PIN SWCLK pin, e.g. PC12 or 36 (default: per SoC)\n"
             "  SWD_SWDIO=PIN SWDIO pin, e.g. PC11 or 29 (default: per SoC)\n",
             prog);
