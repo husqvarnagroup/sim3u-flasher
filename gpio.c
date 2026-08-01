@@ -48,8 +48,12 @@ volatile uint32_t *gpio_map_phys(gpio_t *g, unsigned long phys, size_t len)
 }
 
 static const struct gpio_soc *const socs[] = {
+#ifdef GPIO_FAKE
+    &gpio_soc_fake,
+#else
     &gpio_soc_mt7688,
     &gpio_soc_at91sam9x5,
+#endif
 };
 
 #define NSOCS ((int)(sizeof(socs) / sizeof(socs[0])))
