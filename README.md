@@ -8,7 +8,7 @@ SPDX-License-Identifier: GPL-2.0-or-later
 
 Bit-banged SWD flasher for the Silicon Labs SiM3U167, driven from a Linux
 host's GPIO. Built for GARDENA smart gateways (MT7688) and AT91SAM9X5-based
-hosts; the host SoC is auto-detected from the device tree.
+hosts. The host SoC is auto-detected from the device tree.
 
 ## Build
 
@@ -50,7 +50,12 @@ sim3u-flasher [options] <firmware.bin>
 | `make format` | reformat the sources in place |
 | `make format-check` | fail if anything is misformatted, changing nothing |
 | `make lint` | run clang-tidy |
-| `make check` | both checks, without writing — this is what CI runs |
+| `make check` | both checks, without writing (this is what CI runs) |
 
 Config is picked up automatically from `.clang-format` and `.clang-tidy`
 in this directory.
+
+## Tests
+
+`make test` runs the flasher against a fake SWD target, with no
+hardware attached.
