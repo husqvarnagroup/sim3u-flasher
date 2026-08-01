@@ -15,12 +15,16 @@
  * has no effect and the wire is always electrically perfect.
  *
  * The target never answers WAIT or FAULT.  Those paths, and the retry budget
- * built for them, remain hardware-only. */
+ * built for them, remain hardware-only.
+ *
+ * SWD_FAKE_IDCODE makes it report an IDCODE other than the SiM3U167's, which
+ * nothing else provokes. */
 
 #include "fake_target.h"
 #include "swd.h"
 
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* Consecutive ones on SWDIO that the DP treats as a line reset */
@@ -107,6 +111,7 @@ static struct {
     enum key_state key;
 
     uint32_t dhcsr;
+    uint32_t idcode;
 } tgt;
 
 static uint8_t flash[FLASH_SIZE];
@@ -278,7 +283,7 @@ static uint32_t read_reg(int apndp, uint8_t addr)
     }
     switch (addr) {
     case DP_IDCODE:
-        return TARGET_IDCODE;
+        return tgt.idcode;
     case DP_CTRL:
         return tgt.ctrl_stat;
     case DP_RDBUFF:
@@ -445,11 +450,18 @@ int fake_target_drive(void)
  * Setup
  */
 
+static unsigned long env_num(const char *name, unsigned long def)
+{
+    const char *val = getenv(name);
+    return val ? strtoul(val, NULL, 0) : def;
+}
+
 void fake_target_reset(void)
 {
     memset(&tgt, 0, sizeof(tgt));
 
     tgt.state = STATE_UNSYNCED;
+    tgt.idcode = (uint32_t)env_num("SWD_FAKE_IDCODE", TARGET_IDCODE);
 
     /* Deliberately not 0xFF: flash comes up holding something, so a run that
        skips the erase cannot go on to verify */
