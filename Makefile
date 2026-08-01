@@ -15,10 +15,16 @@ CLANG_TIDY   ?= clang-tidy
 TARGET = sim3u-flasher
 OBJDIR = build
 
-SRCS = main.c swd.c gpio.c gpio_mt7688.c gpio_at91sam9x5.c sim3u_flash.c
+COMMON_SRCS = main.c swd.c gpio.c sim3u_flash.c
+
+SRCS = $(COMMON_SRCS) gpio_mt7688.c gpio_at91sam9x5.c
 OBJS = $(patsubst %.c,$(OBJDIR)/%.o,$(SRCS))
 
-.PHONY: all clean format format-check lint check
+# The real tool against a fake SWD target instead of the host's GPIO block
+FAKE = $(OBJDIR)/sim3u-flasher-test
+FAKE_SRCS = $(COMMON_SRCS) gpio_fake.c fake_target.c
+
+.PHONY: all clean format format-check lint test check
 
 all: $(TARGET)
 
@@ -43,7 +49,16 @@ format:
 format-check:
 	$(CLANG_FORMAT) --dry-run --Werror *.c *.h
 
+# The test build is linted separately, because GPIO_FAKE changes gpio.h and
+# gpio.c.
 lint:
-	$(CLANG_TIDY) *.c -- -I. -std=gnu11
+	$(CLANG_TIDY) $(SRCS) -- -I. -std=gnu11
+	$(CLANG_TIDY) gpio.c gpio_fake.c fake_target.c -- -I. -std=gnu11 -DGPIO_FAKE
+
+$(FAKE): $(FAKE_SRCS) | $(OBJDIR)
+	$(CC) $(CFLAGS) -DGPIO_FAKE -I. $(FAKE_SRCS) -o $@
+
+test: $(FAKE)
+	./test.sh $(FAKE)
 
 check: format-check lint

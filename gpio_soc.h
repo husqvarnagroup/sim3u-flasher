@@ -32,5 +32,6 @@ volatile uint32_t *gpio_map_phys(gpio_t *g, unsigned long phys, size_t len);
 
 extern const struct gpio_soc gpio_soc_mt7688;
 extern const struct gpio_soc gpio_soc_at91sam9x5;
+extern const struct gpio_soc gpio_soc_fake;
 
 #endif /* GPIO_SOC_H */
