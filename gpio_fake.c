@@ -8,10 +8,7 @@
  * rather than to a GPIO block.
  *
  * It implements the pin accessors that gpio.h takes out of line in a GPIO_FAKE
- * build.
- *
- * The fake SoC is the only one a test build knows. It is never auto-detected,
- * so SWD_SOC has to select it. */
+ * build. The fake SoC is the only one a test build knows. */
 
 #include "fake_target.h"
 #include "gpio_soc.h"
@@ -86,8 +83,6 @@ static void fake_close(gpio_t *g)
     wire = NULL;
 }
 
-static const char *const fake_ids[] = {NULL};
-
 const struct gpio_soc gpio_soc_fake = {
-    "fake", fake_ids, 1, 1, "PA0", "PA1", fake_open, fake_close,
+    "fake", 1, 1, fake_open, fake_close,
 };

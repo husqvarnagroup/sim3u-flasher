@@ -59,8 +59,6 @@ static void mt7688_close(gpio_t *g)
     gpio_dir(&g->dio, 0);
 }
 
-static const char *const mt7688_ids[] = {"mt7688", "mt7628", "ralink", NULL};
-
 const struct gpio_soc gpio_soc_mt7688 = {
-    "mt7688", mt7688_ids, 3, 0, "36", "29", mt7688_open, mt7688_close,
+    "mt7688", 3, 0, mt7688_open, mt7688_close,
 };

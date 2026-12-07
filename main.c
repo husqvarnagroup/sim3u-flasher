@@ -15,19 +15,20 @@
 static void usage(const char *prog)
 {
     fprintf(stderr,
-            "Usage: %s [options] <firmware.bin>\n"
-            "  -e       erase only, do not write\n"
-            "  -v       verify only, do not write\n"
-            "  -n       skip verify after write\n"
-            "  -k       keep CPU halted after done\n"
-            "  -d       debug: dump IDCODE and exit\n"
+            "Usage: %s --soc NAME --swclk PIN --swdio PIN [options] "
+            "<firmware.bin>\n"
+            "  --soc NAME   host SoC: mt7688 or at91sam9x5\n"
+            "  --swclk PIN  SWCLK pin, e.g. PC12 or 36\n"
+            "  --swdio PIN  SWDIO pin, e.g. PC11 or 29\n"
+            "  -e           erase only, do not write\n"
+            "  -v           verify only, do not write\n"
+            "  -n           skip verify after write\n"
+            "  -k           keep CPU halted after done\n"
+            "  -d           debug: dump IDCODE and exit\n"
             "\n"
             "Env:\n"
             "  SWD_DELAY=N   extra dummy register reads per clock half-period "
-            "(default 0)\n"
-            "  SWD_SOC=NAME  host SoC (default: auto-detect)\n"
-            "  SWD_SWCLK=PIN SWCLK pin, e.g. PC12 or 36 (default: per SoC)\n"
-            "  SWD_SWDIO=PIN SWDIO pin, e.g. PC11 or 29 (default: per SoC)\n",
+            "(default 0)\n",
             prog);
 }
 
@@ -78,10 +79,29 @@ int main(int argc, char **argv)
     int opt_no_verify = 0;
     int opt_keep_halted = 0;
     int opt_debug = 0;
+    const char *opt_soc = NULL;
+    const char *opt_swclk = NULL;
+    const char *opt_swdio = NULL;
+
+    static const struct option longopts[] = {
+        {"soc", required_argument, NULL, 's'},
+        {"swclk", required_argument, NULL, 'c'},
+        {"swdio", required_argument, NULL, 'i'},
+        {NULL, 0, NULL, 0},
+    };
 
     int c = 0;
-    while ((c = getopt(argc, argv, "evnkd")) != -1) {
+    while ((c = getopt_long(argc, argv, "evnkd", longopts, NULL)) != -1) {
         switch (c) {
+        case 's':
+            opt_soc = optarg;
+            break;
+        case 'c':
+            opt_swclk = optarg;
+            break;
+        case 'i':
+            opt_swdio = optarg;
+            break;
         case 'e':
             opt_erase_only = 1;
             break;
@@ -101,6 +121,11 @@ int main(int argc, char **argv)
             usage(argv[0]);
             return 1;
         }
+    }
+
+    if (!opt_soc || !opt_swclk || !opt_swdio) {
+        usage(argv[0]);
+        return 1;
     }
 
     if (opt_erase_only && opt_verify_only) {
@@ -125,7 +150,7 @@ int main(int argc, char **argv)
         printf("[+] Loaded %u bytes from %s\n", size, argv[optind]);
     }
 
-    swd_ctx_t *ctx = swd_open();
+    swd_ctx_t *ctx = swd_open(opt_soc, opt_swclk, opt_swdio);
     if (!ctx) {
         free(fw);
         return 1;

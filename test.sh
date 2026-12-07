@@ -7,10 +7,8 @@
 
 set -euo pipefail
 
-export SWD_SOC=fake
-
-flasher=${1:?usage: $0 <binary>}
-out=$(dirname "$flasher")
+flasher=("${1:?usage: $0 <binary>}" --soc fake --swclk PA0 --swdio PA1)
+out=$(dirname "$1")
 log=$out/test.log
 fw=$out/fw.bin
 
@@ -31,20 +29,20 @@ expect_fail()
     fi
 }
 
-"$flasher" -d | tee "$log"
+"${flasher[@]}" -d | tee "$log"
 grep -q 'IDCODE: 0x2ba01477' "$log"
 
 # An odd size leaves a trailing byte, padded to a halfword with 0xFF
 head -c 4095 /dev/urandom > "$fw"
-"$flasher" "$fw" | tee "$log"
+"${flasher[@]}" "$fw" | tee "$log"
 grep -q 'Verification passed' "$log"
 
 # A WAIT is backpressure, so the retry loop has to ride it out and still
 # arrive at the same flash contents
-SWD_FAKE_WAIT_EVERY=3 "$flasher" "$fw" > "$log"
+SWD_FAKE_WAIT_EVERY=3 "${flasher[@]}" "$fw" > "$log"
 grep -q 'Verification passed' "$log"
 
-"$flasher" -e "$fw" > "$log"
+"${flasher[@]}" -e "$fw" > "$log"
 grep -q 'Erase complete' "$log"
 if grep -q 'Write complete' "$log"; then
     echo "erase-only run wrote the image" >&2
@@ -52,8 +50,8 @@ if grep -q 'Write complete' "$log"; then
 fi
 
 # A FAULT is not backpressure and must not be retried away.
-expect_fail 'ack=4' env SWD_FAKE_FAULT_AT=200 "$flasher" "$fw"
-expect_fail 'Unexpected IDCODE' env SWD_FAKE_IDCODE=0x12345678 "$flasher" -d
-expect_fail 'Verify mismatch' "$flasher" -v "$fw"
-expect_fail 'mutually exclusive' "$flasher" -e -v "$fw"
-expect_fail 'No such file' "$flasher" "$out/no-such-file.bin"
+expect_fail 'ack=4' env SWD_FAKE_FAULT_AT=200 "${flasher[@]}" "$fw"
+expect_fail 'Unexpected IDCODE' env SWD_FAKE_IDCODE=0x12345678 "${flasher[@]}" -d
+expect_fail 'Verify mismatch' "${flasher[@]}" -v "$fw"
+expect_fail 'mutually exclusive' "${flasher[@]}" -e -v "$fw"
+expect_fail 'No such file' "${flasher[@]}" "$out/no-such-file.bin"
