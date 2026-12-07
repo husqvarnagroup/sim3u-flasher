@@ -29,6 +29,7 @@ sim3u-flasher --soc NAME --swclk PIN --swdio PIN [options] <firmware.bin>
 | `--soc NAME` | host SoC: `mt7688` or `at91sam9x5` |
 | `--swclk PIN` | SWCLK pin, e.g. `PC12` or `36` |
 | `--swdio PIN` | SWDIO pin, e.g. `PC11` or `29` |
+| `--delay N` | extra dummy register reads per clock half-period (default 0) |
 | `-e` | erase only, do not write |
 | `-v` | verify only, do not write |
 | `-n` | skip verify after write |
@@ -37,12 +38,6 @@ sim3u-flasher --soc NAME --swclk PIN --swdio PIN [options] <firmware.bin>
 
 `--soc`, `--swclk` and `--swdio` are required. Pins are given as `PC12`,
 `pioC12` or as a Linux GPIO number. `-e` and `-v` are mutually exclusive.
-
-## Environment
-
-| Variable | Meaning |
-|----------|---------|
-| `SWD_DELAY=N` | extra dummy register reads per clock half-period (default 0) |
 
 ## Code style
 
