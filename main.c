@@ -20,16 +20,26 @@ static void usage(const char *prog)
             "  --soc NAME   host SoC: mt7688 or at91sam9x5\n"
             "  --swclk PIN  SWCLK pin, e.g. PC12 or 36\n"
             "  --swdio PIN  SWDIO pin, e.g. PC11 or 29\n"
+            "  --delay N    extra dummy register reads per clock half-period "
+            "(default 0)\n"
             "  -e           erase only, do not write\n"
             "  -v           verify only, do not write\n"
             "  -n           skip verify after write\n"
             "  -k           keep CPU halted after done\n"
-            "  -d           debug: dump IDCODE and exit\n"
-            "\n"
-            "Env:\n"
-            "  SWD_DELAY=N   extra dummy register reads per clock half-period "
-            "(default 0)\n",
+            "  -d           debug: dump IDCODE and exit\n",
             prog);
+}
+
+static int parse_delay(const char *s, int *delay)
+{
+    char *end = NULL;
+    long v = strtol(s, &end, 10);
+    if (*s == '\0' || *end != '\0' || v < 0 || v > 1000) {
+        fprintf(stderr, "[!] Bad delay '%s'\n", s);
+        return -1;
+    }
+    *delay = (int)v;
+    return 0;
 }
 
 static uint8_t *load_file(const char *path, uint32_t *size_out)
@@ -72,21 +82,25 @@ out:
     return buf;
 }
 
-int main(int argc, char **argv)
-{
-    int opt_erase_only = 0;
-    int opt_verify_only = 0;
-    int opt_no_verify = 0;
-    int opt_keep_halted = 0;
-    int opt_debug = 0;
-    const char *opt_soc = NULL;
-    const char *opt_swclk = NULL;
-    const char *opt_swdio = NULL;
+struct options {
+    int erase_only;
+    int verify_only;
+    int no_verify;
+    int keep_halted;
+    int debug;
+    const char *soc;
+    const char *swclk;
+    const char *swdio;
+    int delay;
+};
 
+static int parse_args(int argc, char **argv, struct options *o)
+{
     static const struct option longopts[] = {
         {"soc", required_argument, NULL, 's'},
         {"swclk", required_argument, NULL, 'c'},
         {"swdio", required_argument, NULL, 'i'},
+        {"delay", required_argument, NULL, 'w'},
         {NULL, 0, NULL, 0},
     };
 
@@ -94,55 +108,69 @@ int main(int argc, char **argv)
     while ((c = getopt_long(argc, argv, "evnkd", longopts, NULL)) != -1) {
         switch (c) {
         case 's':
-            opt_soc = optarg;
+            o->soc = optarg;
             break;
         case 'c':
-            opt_swclk = optarg;
+            o->swclk = optarg;
             break;
         case 'i':
-            opt_swdio = optarg;
+            o->swdio = optarg;
+            break;
+        case 'w':
+            if (parse_delay(optarg, &o->delay) != 0) {
+                return -1;
+            }
             break;
         case 'e':
-            opt_erase_only = 1;
+            o->erase_only = 1;
             break;
         case 'v':
-            opt_verify_only = 1;
+            o->verify_only = 1;
             break;
         case 'n':
-            opt_no_verify = 1;
+            o->no_verify = 1;
             break;
         case 'k':
-            opt_keep_halted = 1;
+            o->keep_halted = 1;
             break;
         case 'd':
-            opt_debug = 1;
+            o->debug = 1;
             break;
         default:
             usage(argv[0]);
-            return 1;
+            return -1;
         }
     }
 
-    if (!opt_soc || !opt_swclk || !opt_swdio) {
+    if (!o->soc || !o->swclk || !o->swdio) {
         usage(argv[0]);
-        return 1;
+        return -1;
     }
 
-    if (opt_erase_only && opt_verify_only) {
+    if (o->erase_only && o->verify_only) {
         fprintf(stderr, "[!] -e and -v are mutually exclusive\n");
-        return 1;
+        return -1;
     }
 
     /* -d needs no firmware. Anything that touches flash does. */
-    if (optind >= argc && !opt_debug) {
+    if (optind >= argc && !o->debug) {
         usage(argv[0]);
+        return -1;
+    }
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    struct options o = {0};
+    if (parse_args(argc, argv, &o) != 0) {
         return 1;
     }
 
     uint8_t *fw = NULL;
     uint32_t size = 0;
 
-    if (optind < argc && !opt_debug) {
+    if (optind < argc && !o.debug) {
         fw = load_file(argv[optind], &size);
         if (!fw) {
             return 1;
@@ -150,7 +178,7 @@ int main(int argc, char **argv)
         printf("[+] Loaded %u bytes from %s\n", size, argv[optind]);
     }
 
-    swd_ctx_t *ctx = swd_open(opt_soc, opt_swclk, opt_swdio);
+    swd_ctx_t *ctx = swd_open(o.soc, o.swclk, o.swdio, o.delay);
     if (!ctx) {
         free(fw);
         return 1;
@@ -172,7 +200,7 @@ int main(int argc, char **argv)
         goto out;
     }
 
-    if (opt_debug) { /* Only the IDCODE was requested */
+    if (o.debug) { /* Only the IDCODE was requested */
         ret = 0;
         goto out;
     }
@@ -189,19 +217,19 @@ int main(int argc, char **argv)
         goto out;
     }
 
-    if (opt_verify_only) {
+    if (o.verify_only) {
         ret = sim3u_verify(ctx, fw, size);
     } else {
         ret = sim3u_erase(ctx, size);
-        if (ret == 0 && !opt_erase_only) {
+        if (ret == 0 && !o.erase_only) {
             ret = sim3u_write(ctx, fw, size);
-            if (ret == 0 && !opt_no_verify) {
+            if (ret == 0 && !o.no_verify) {
                 ret = sim3u_verify(ctx, fw, size);
             }
         }
     }
 
-    if (!opt_keep_halted) {
+    if (!o.keep_halted) {
         printf("[*] Resuming CPU...\n");
         if (swd_run(ctx) != 0) {
             fprintf(stderr, "[!] CPU resume failed\n");

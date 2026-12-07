@@ -65,8 +65,10 @@
 typedef struct swd_ctx swd_ctx_t;
 
 /* Opens the SWD port on the given host SoC and pins. See gpio.c for the pin
-   name formats. */
-swd_ctx_t *swd_open(const char *soc, const char *clk, const char *dio);
+   name formats. delay is the number of extra dummy register reads per clock
+   half-period. */
+swd_ctx_t *swd_open(const char *soc, const char *clk, const char *dio,
+                    int delay);
 void swd_close(swd_ctx_t *ctx);
 
 /* Returns the host SoC and pins for diagnostics, e.g.

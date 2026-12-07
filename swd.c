@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/* Extra dummy register reads per clock half-period (tunable via SWD_DELAY) */
+/* Extra dummy register reads per clock half-period (set by swd_open()) */
 static int g_swd_delay = 0;
 
 /* AP 0 is the only AP this tool touches, so DP_SELECT only ever changes the
@@ -495,12 +495,10 @@ int swd_connect(swd_ctx_t *ctx, uint32_t *idcode)
  * Open / close
  */
 
-swd_ctx_t *swd_open(const char *soc, const char *clk, const char *dio)
+swd_ctx_t *swd_open(const char *soc, const char *clk, const char *dio,
+                    int delay)
 {
-    const char *delay_env = getenv("SWD_DELAY");
-    if (delay_env) {
-        g_swd_delay = atoi(delay_env);
-    }
+    g_swd_delay = delay;
 
     swd_ctx_t *ctx = calloc(1, sizeof(*ctx));
     if (!ctx) {

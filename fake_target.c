@@ -11,7 +11,7 @@
  *
  * Protocol only, no timing. Bits the target samples arrive on the rising
  * edge of SWCLK. Bits it drives are handed over when the host reads SWDIO,
- * which is where swd.c samples. Nothing models setup or hold, so SWD_DELAY
+ * which is where swd.c samples. Nothing models setup or hold, so --delay
  * has no effect and the wire is always electrically perfect.
  *
  * Three environment variables change the target's behavior so the error paths
