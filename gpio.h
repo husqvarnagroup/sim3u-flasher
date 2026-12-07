@@ -107,9 +107,9 @@ static inline void gpio_dir(const gpio_pin_t *p, int output)
  * Setup / teardown
  */
 
-/* Map the host SoC's GPIO block and claim the SWCLK/SWDIO pins. Both pins
-   are left as inputs. Returns 0 on success. */
-int gpio_open(gpio_t *g);
+/* Map the GPIO block of the given SoC and claim the SWCLK/SWDIO pins. Both
+   pins are left as inputs. Returns 0 on success. */
+int gpio_open(gpio_t *g, const char *soc, const char *clk, const char *dio);
 
 /* Release the pins (back to input, and back to their peripheral if they were
    muxed to one) and unmap */

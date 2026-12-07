@@ -495,7 +495,7 @@ int swd_connect(swd_ctx_t *ctx, uint32_t *idcode)
  * Open / close
  */
 
-swd_ctx_t *swd_open(void)
+swd_ctx_t *swd_open(const char *soc, const char *clk, const char *dio)
 {
     const char *delay_env = getenv("SWD_DELAY");
     if (delay_env) {
@@ -507,7 +507,7 @@ swd_ctx_t *swd_open(void)
         return NULL;
     }
 
-    if (gpio_open(&ctx->io) != 0) {
+    if (gpio_open(&ctx->io, soc, clk, dio) != 0) {
         free(ctx);
         return NULL;
     }

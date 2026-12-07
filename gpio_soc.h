@@ -17,11 +17,8 @@
 
 struct gpio_soc {
     const char *name;
-    const char *const *ids; /* device-tree / cpuinfo substrings, lowercase */
     int nbanks;
     int lettered; /* pins are named PC12 rather than 76 */
-    const char *def_clk;
-    const char *def_dio;
     int (*open)(gpio_t *g, int cb, int cbit, int db, int dbit);
     void (*close)(gpio_t *g);
 };

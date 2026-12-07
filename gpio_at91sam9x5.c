@@ -108,8 +108,6 @@ static void at91_close(gpio_t *g)
     at91_release(&g->dio);
 }
 
-static const char *const at91_ids[] = {"at91sam9", NULL};
-
 const struct gpio_soc gpio_soc_at91sam9x5 = {
-    "at91sam9x5", at91_ids, 4, 1, "PC12", "PC11", at91_open, at91_close,
+    "at91sam9x5", 4, 1, at91_open, at91_close,
 };
