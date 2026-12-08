@@ -229,6 +229,12 @@ int main(int argc, char **argv)
         }
     }
 
+    /* A partly erased or written image must not run */
+    if (ret != 0 && !o.verify_only) {
+        fprintf(stderr, "[!] Keeping CPU halted\n");
+        goto out;
+    }
+
     if (!o.keep_halted) {
         printf("[*] Resuming CPU...\n");
         if (swd_run(ctx) != 0) {
