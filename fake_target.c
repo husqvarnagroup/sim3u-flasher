@@ -12,7 +12,8 @@
  * Protocol only, no timing. Bits the target samples arrive on the rising
  * edge of SWCLK. Bits it drives are handed over when the host reads SWDIO,
  * which is where swd.c samples. Nothing models setup or hold, so --delay
- * has no effect and the wire is always electrically perfect.
+ * has no effect. The only electrical fault it detects is the host driving
+ * SWDIO while the target does.
  *
  * Three environment variables change the target's behavior so the error paths
  * can be reached, since nothing else provokes them:
@@ -25,6 +26,7 @@
 #include "swd.h"
 
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -34,8 +36,8 @@
 /* Turnaround, three ack bits, a 32-bit word and its parity */
 #define OUT_MAX 37
 
-/* Turnaround, 32 data bits and parity, all clocked in after a write ack */
-#define WDATA_BITS 34
+/* 32 data bits and parity, clocked in after a write ack and its turnaround */
+#define WDATA_BITS 33
 
 #define TARGET_IDCODE 0x2BA01477u
 
@@ -97,6 +99,8 @@ static struct {
     uint8_t out[OUT_MAX];
     int out_len;
     int out_pos;
+    int driving; /* SWDIO is the target's, from the ack to the turnaround */
+    int trn_edges; /* rising edges since the last bit was read */
 
     uint32_t ctrl_stat;
     uint32_t select;
@@ -341,6 +345,8 @@ static void queue_ack(int ack)
 {
     tgt.out_len = 0;
     tgt.out_pos = 0;
+    tgt.driving = 1;
+    tgt.trn_edges = 0;
     queue_bit(0);
     for (int i = 0; i < 3; i++) {
         queue_bit((ack >> i) & 1);
@@ -423,6 +429,7 @@ void fake_target_sample(int bit)
         tgt.w_bits = 0;
         tgt.out_len = 0;
         tgt.out_pos = 0;
+        tgt.driving = 0;
         tgt.select = 0;
         return;
     }
@@ -453,11 +460,27 @@ void fake_target_sample(int bit)
         tgt.w_data |= (uint64_t)bit << tgt.w_bits;
         tgt.w_bits++;
         if (tgt.w_bits == WDATA_BITS) {
-            /* Bit 0 was the turnaround, the parity is not checked */
-            write_reg(tgt.w_apndp, tgt.w_addr, (uint32_t)(tgt.w_data >> 1));
+            /* The parity is not checked */
+            write_reg(tgt.w_apndp, tgt.w_addr, (uint32_t)tgt.w_data);
             tgt.state = STATE_IDLE;
         }
         break;
+    }
+}
+
+void fake_target_clock(int host_drives)
+{
+    if (!tgt.driving) {
+        return;
+    }
+    if (host_drives) {
+        fprintf(stderr, "[!] SWDIO contention, host drives a target cycle\n");
+        exit(1);
+    }
+    /* The rising edge after the last bit ends it, the next one ends the
+       turnaround */
+    if (tgt.out_pos == tgt.out_len && ++tgt.trn_edges == 2) {
+        tgt.driving = 0;
     }
 }
 
