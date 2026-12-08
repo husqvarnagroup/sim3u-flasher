@@ -55,7 +55,8 @@ lint:
 	$(CLANG_TIDY) $(SRCS) -- -I. -std=gnu11
 	$(CLANG_TIDY) gpio.c gpio_fake.c fake_target.c -- -I. -std=gnu11 -DGPIO_FAKE
 
-$(FAKE): $(FAKE_SRCS) | $(OBJDIR)
+# -MMD only records the headers of the last source in a one-call build
+$(FAKE): $(FAKE_SRCS) $(wildcard *.h) | $(OBJDIR)
 	$(CC) $(CFLAGS) -DGPIO_FAKE -I. $(FAKE_SRCS) -o $@
 
 test: $(FAKE)
