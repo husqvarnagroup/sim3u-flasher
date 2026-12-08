@@ -144,15 +144,12 @@ int sim3u_write(swd_ctx_t *ctx, const uint8_t *data, uint32_t size)
 
     /* WRADDR is written once: in multiple-write mode the controller
        auto-increments it after every WRDATA write. */
-    if (swd_mem_write32(ctx, SIM3U_FLASH_WRADDR, SIM3U_FLASH_BASE) != 0) {
-        return -1;
-    }
+    int ret = swd_mem_write32(ctx, SIM3U_FLASH_WRADDR, SIM3U_FLASH_BASE);
 
     enum { WRITE_CHUNK_HW = 256 };
     uint32_t chunk[WRITE_CHUNK_HW] = {0};
 
-    int ret = 0;
-    for (uint32_t i = 0; i < hw_count; i += WRITE_CHUNK_HW) {
+    for (uint32_t i = 0; ret == 0 && i < hw_count; i += WRITE_CHUNK_HW) {
         uint32_t n = hw_count - i;
         if (n > WRITE_CHUNK_HW) {
             n = WRITE_CHUNK_HW;
