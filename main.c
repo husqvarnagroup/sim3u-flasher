@@ -239,6 +239,7 @@ int main(int argc, char **argv)
         printf("[*] Resuming CPU...\n");
         if (swd_run(ctx) != 0) {
             fprintf(stderr, "[!] CPU resume failed\n");
+            ret = -1;
         } else {
             printf("[+] CPU running.\n");
         }
