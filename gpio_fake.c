@@ -36,8 +36,11 @@ void gpio_put(const gpio_pin_t *p, int high)
         dio_level = high;
         return;
     }
-    if (high && !clk_high && dio_is_output) {
-        fake_target_sample(dio_level);
+    if (high && !clk_high) {
+        fake_target_clock(dio_is_output);
+        if (dio_is_output) {
+            fake_target_sample(dio_level);
+        }
     }
     clk_high = high;
 }

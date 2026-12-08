@@ -171,10 +171,11 @@ static int swd_transfer(swd_ctx_t *ctx, uint8_t req, int write, uint32_t *data)
         par = clock_in(ctx);
     }
 
-    /* Turnaround back to MOSI. WAIT and FAULT have no data phase, because
-       overrun detection is disabled. */
+    /* Turnaround back to MOSI. The target may drive SWDIO until the end of
+       this cycle, so the host only takes over after it. WAIT and FAULT have
+       no data phase, because overrun detection is disabled. */
+    clock_in(ctx);
     swdio_drive(ctx, 1);
-    clock_out(ctx, 0);
 
     if (ack == SWD_ACK_OK) {
         if (write) {
