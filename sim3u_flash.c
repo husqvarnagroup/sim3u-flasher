@@ -98,7 +98,11 @@ out:
     if (ret != 0) {
         swd_mem_write32(ctx, SIM3U_FLASH_KEY, SIM3U_FLASH_KEY_LOCK);
     }
-    swd_mem_write32(ctx, SIM3U_FLASH_CONFIG_CLR, SIM3U_FLASH_CONFIG_ERASEEN);
+    /* With ERASEEN still set, programming would erase pages instead */
+    if (swd_mem_write32(ctx, SIM3U_FLASH_CONFIG_CLR,
+                        SIM3U_FLASH_CONFIG_ERASEEN) != 0) {
+        ret = -1;
+    }
     return ret;
 }
 
