@@ -31,6 +31,12 @@
 
 #define SIM3U_EXPECTED_IDCODE 0x2BA01477u
 
+/* DEVICEID registers, holding the part name in ASCII */
+#define SIM3U_DEVICEID1 0x400490D0u
+#define SIM3U_DEVICEID2 0x400490E0u
+#define SIM3U_DEVICEID1_SIM3U167 0x55313637u /* "U167" */
+#define SIM3U_DEVICEID2_M3 0x00004D33u /* "M3" */
+
 #define SIM3U_WDTIMER0_CONTROL_SET 0x40030004u
 #define SIM3U_WDTIMER0_WDTKEY 0x40030030u
 #define SIM3U_WDTIMER0_KEY1 0xA5u
@@ -41,6 +47,10 @@
 #define SIM3U_CLKCTRL0_FLCTRLCEN 0x40000000u
 
 #define SIM3U_FLASH_BUSY_TIMEOUT 5000
+
+/* Checks that the target is a SiM3U167. The IDCODE only identifies the debug
+   port, which other Cortex-M chips share. */
+int sim3u_check_device(swd_ctx_t *ctx);
 
 /* Initialize device: disable watchdog, enable flash clock */
 int sim3u_init(swd_ctx_t *ctx);

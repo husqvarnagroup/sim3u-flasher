@@ -226,6 +226,10 @@ int main(int argc, char **argv)
         goto out;
     }
 
+    if (sim3u_check_device(ctx) != 0) {
+        goto out;
+    }
+
     printf("[*] Halting CPU...\n");
     if (swd_halt(ctx) != 0) {
         fprintf(stderr, "[!] CPU halt failed\n");
