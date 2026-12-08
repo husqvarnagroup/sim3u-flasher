@@ -15,10 +15,11 @@
  * has no effect. The only electrical fault it detects is the host driving
  * SWDIO while the target does.
  *
- * Three environment variables change the target's behavior so the error paths
+ * Four environment variables change the target's behavior so the error paths
  * can be reached, since nothing else provokes them:
  *
  *   SWD_FAKE_IDCODE      report this IDCODE instead of the SiM3U167's
+ *   SWD_FAKE_DEVICEID1   report this DEVICEID1 instead of the SiM3U167's
  *   SWD_FAKE_WAIT_EVERY  answer every Nth transfer with WAIT
  *   SWD_FAKE_FAULT_AT    answer the Nth transfer with FAULT */
 
@@ -40,6 +41,8 @@
 #define WDATA_BITS 33
 
 #define TARGET_IDCODE 0x2BA01477u
+#define TARGET_DEVICEID1 0x55313637u /* "U167" */
+#define TARGET_DEVICEID2 0x00004D33u /* "M3" */
 
 /* The device's own register map, spelled out rather than taken from
    sim3u_flash.h. A fake target that imports the addresses it is being driven
@@ -54,6 +57,8 @@
 #define REG_FLASH_WRDATA 0x4002E0B0u
 #define REG_FLASH_KEY 0x4002E0C0u
 #define REG_DHCSR 0xE000EDF0u
+#define REG_DEVICEID1 0x400490D0u
+#define REG_DEVICEID2 0x400490E0u
 
 #define CONFIG_ERASEEN 0x00040000u
 #define CONFIG_BUSYF 0x00100000u
@@ -119,6 +124,7 @@ static struct {
 
     /* Error injection */
     uint32_t idcode;
+    uint32_t deviceid1;
     unsigned long transfers;
     unsigned long wait_every;
     unsigned long fault_at;
@@ -200,6 +206,10 @@ static uint32_t mem_read(uint32_t addr)
         return tgt.wraddr;
     case REG_DHCSR:
         return tgt.dhcsr | ((tgt.dhcsr & DHCSR_C_HALT) ? DHCSR_S_HALT : 0);
+    case REG_DEVICEID1:
+        return tgt.deviceid1;
+    case REG_DEVICEID2:
+        return TARGET_DEVICEID2;
     default:
         return 0;
     }
@@ -508,6 +518,7 @@ void fake_target_reset(void)
 
     tgt.state = STATE_UNSYNCED;
     tgt.idcode = (uint32_t)env_num("SWD_FAKE_IDCODE", TARGET_IDCODE);
+    tgt.deviceid1 = (uint32_t)env_num("SWD_FAKE_DEVICEID1", TARGET_DEVICEID1);
     tgt.wait_every = env_num("SWD_FAKE_WAIT_EVERY", 0);
     tgt.fault_at = env_num("SWD_FAKE_FAULT_AT", 0);
 

@@ -50,17 +50,24 @@ if grep -q 'Write complete' "$log"; then
 fi
 
 # A FAULT is not backpressure and must not be retried away.
-expect_fail 'ack=4' env SWD_FAKE_FAULT_AT=200 "${flasher[@]}" "$fw"
+expect_fail 'ack=4' env SWD_FAKE_FAULT_AT=206 "${flasher[@]}" "$fw"
 if grep -q 'Resuming CPU\|Resetting CPU' "$log"; then
     echo "failed run let the CPU run" >&2
     exit 1
 fi
-# Transfer 38 clears ERASEEN after the first page erase
-expect_fail 'Erase failed' env SWD_FAKE_FAULT_AT=38 "${flasher[@]}" -e "$fw"
-# Transfer 94 resumes the CPU before the reset, after erasing the image's
+# Transfer 44 clears ERASEEN after the first page erase
+expect_fail 'Erase failed' env SWD_FAKE_FAULT_AT=44 "${flasher[@]}" -e "$fw"
+# Transfer 100 resumes the CPU before the reset, after erasing the image's
 # four pages
-expect_fail 'CPU reset failed' env SWD_FAKE_FAULT_AT=94 "${flasher[@]}" -e "$fw"
+expect_fail 'CPU reset failed' env SWD_FAKE_FAULT_AT=100 "${flasher[@]}" -e "$fw"
 expect_fail 'Unexpected IDCODE' env SWD_FAKE_IDCODE=0x12345678 "${flasher[@]}" -d
+# Other chips share the IDCODE, so the part number has to be checked before
+# the CPU is halted. 0x55313634 is "U164".
+expect_fail 'Unexpected device ID' env SWD_FAKE_DEVICEID1=0x55313634 "${flasher[@]}" "$fw"
+if grep -q 'Halting CPU' "$log"; then
+    echo "wrong device was halted" >&2
+    exit 1
+fi
 expect_fail 'Verify mismatch' "${flasher[@]}" -v "$fw"
 
 # The fake flash comes up holding 0x5A ('Z'). Only the image bytes are

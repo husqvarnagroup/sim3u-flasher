@@ -35,6 +35,24 @@ static int flash_unlock(swd_ctx_t *ctx, uint32_t mode)
     return swd_mem_write32(ctx, SIM3U_FLASH_KEY, mode);
 }
 
+int sim3u_check_device(swd_ctx_t *ctx)
+{
+    uint32_t id1 = 0;
+    uint32_t id2 = 0;
+    if (swd_mem_read32(ctx, SIM3U_DEVICEID2, &id2) != 0) {
+        return -1;
+    }
+    if (swd_mem_read32(ctx, SIM3U_DEVICEID1, &id1) != 0) {
+        return -1;
+    }
+    if (id2 != SIM3U_DEVICEID2_M3 || id1 != SIM3U_DEVICEID1_SIM3U167) {
+        fprintf(stderr, "[!] Unexpected device ID 0x%08x 0x%08x\n", id2, id1);
+        return -1;
+    }
+    printf("[+] Device: SiM3U167\n");
+    return 0;
+}
+
 int sim3u_init(swd_ctx_t *ctx)
 {
     /* Disable watchdog */
