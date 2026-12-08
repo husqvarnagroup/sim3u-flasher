@@ -160,6 +160,27 @@ static int parse_args(int argc, char **argv, struct options *o)
     return 0;
 }
 
+static int flash(swd_ctx_t *ctx, const struct options *o, const uint8_t *fw,
+                 uint32_t size)
+{
+    if (o->verify_only) {
+        return sim3u_verify(ctx, fw, size);
+    }
+    if (sim3u_erase(ctx, size) != 0) {
+        return -1;
+    }
+    if (o->erase_only) {
+        return 0;
+    }
+    if (sim3u_write(ctx, fw, size) != 0) {
+        return -1;
+    }
+    if (o->no_verify) {
+        return 0;
+    }
+    return sim3u_verify(ctx, fw, size);
+}
+
 int main(int argc, char **argv)
 {
     struct options o = {0};
@@ -217,17 +238,7 @@ int main(int argc, char **argv)
         goto out;
     }
 
-    if (o.verify_only) {
-        ret = sim3u_verify(ctx, fw, size);
-    } else {
-        ret = sim3u_erase(ctx, size);
-        if (ret == 0 && !o.erase_only) {
-            ret = sim3u_write(ctx, fw, size);
-            if (ret == 0 && !o.no_verify) {
-                ret = sim3u_verify(ctx, fw, size);
-            }
-        }
-    }
+    ret = flash(ctx, &o, fw, size);
 
     /* A partly erased or written image must not run */
     if (ret != 0 && !o.verify_only) {
