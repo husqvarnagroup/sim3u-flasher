@@ -60,6 +60,10 @@ expect_fail 'Erase failed' env SWD_FAKE_FAULT_AT=44 "${flasher[@]}" -e "$fw"
 # Transfer 100 resumes the CPU before the reset, after erasing the image's
 # four pages
 expect_fail 'CPU reset failed' env SWD_FAKE_FAULT_AT=100 "${flasher[@]}" -e "$fw"
+# Transfer 20 belongs to the device init. Nothing has been erased yet, so the
+# CPU has to run on.
+expect_fail 'Device init failed' env SWD_FAKE_FAULT_AT=20 "${flasher[@]}" -e "$fw"
+grep -q 'CPU running' "$log"
 expect_fail 'Unexpected IDCODE' env SWD_FAKE_IDCODE=0x12345678 "${flasher[@]}" -d
 # Other chips share the IDCODE, so the part number has to be checked before
 # the CPU is halted. 0x55313634 is "U164".
