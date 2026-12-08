@@ -212,7 +212,8 @@ int sim3u_verify(swd_ctx_t *ctx, const uint8_t *data, uint32_t size)
 
         for (uint32_t w = 0; w < count; w++) {
             uint32_t i = off + w * 4;
-            uint32_t expected = 0xFFFFFFFFu;
+            /* Bytes past the end of the image always match */
+            uint32_t expected = words[w];
             uint32_t n = (size - i >= 4) ? 4 : (size - i);
             memcpy(&expected, data + i, n);
 
