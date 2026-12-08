@@ -235,13 +235,24 @@ int main(int argc, char **argv)
         goto out;
     }
 
-    if (!o.keep_halted) {
+    if (!o.keep_halted && o.verify_only) {
         printf("[*] Resuming CPU...\n");
         if (swd_run(ctx) != 0) {
             fprintf(stderr, "[!] CPU resume failed\n");
             ret = -1;
         } else {
             printf("[+] CPU running.\n");
+        }
+    }
+
+    /* The old program counter is meaningless in the new image */
+    if (!o.keep_halted && !o.verify_only) {
+        printf("[*] Resetting CPU...\n");
+        if (swd_reset(ctx) != 0) {
+            fprintf(stderr, "[!] CPU reset failed\n");
+            ret = -1;
+        } else {
+            printf("[+] CPU reset.\n");
         }
     }
 
