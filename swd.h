@@ -97,4 +97,7 @@ int swd_mem_write_fixed(swd_ctx_t *ctx, uint32_t addr, const uint32_t *vals,
 int swd_halt(swd_ctx_t *ctx);
 int swd_run(swd_ctx_t *ctx);
 
+/* Resume the CPU and request a system reset via AIRCR */
+int swd_reset(swd_ctx_t *ctx);
+
 #endif /* SWD_H */

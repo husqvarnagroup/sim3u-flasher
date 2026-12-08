@@ -407,6 +407,10 @@ out:
 #define DHCSR_C_HALT (1u << 1)
 #define DHCSR_S_HALT (1u << 17)
 
+#define AIRCR 0xE000ED0Cu
+#define AIRCR_VECTKEY 0x05FA0000u
+#define AIRCR_SYSRESETREQ (1u << 2)
+
 int swd_halt(swd_ctx_t *ctx)
 {
     uint32_t val = DHCSR_DBGKEY | DHCSR_C_DEBUGEN | DHCSR_C_HALT;
@@ -430,6 +434,16 @@ int swd_run(swd_ctx_t *ctx)
 {
     uint32_t val = DHCSR_DBGKEY | DHCSR_C_DEBUGEN;
     return swd_mem_write32(ctx, DHCSR, val);
+}
+
+int swd_reset(swd_ctx_t *ctx)
+{
+    /* A system reset leaves DHCSR alone, so C_HALT has to be cleared first.
+       Otherwise, the CPU would halt again right after the reset. */
+    if (swd_run(ctx) != 0) {
+        return -1;
+    }
+    return swd_mem_write32(ctx, AIRCR, AIRCR_VECTKEY | AIRCR_SYSRESETREQ);
 }
 
 /*

@@ -51,14 +51,15 @@ fi
 
 # A FAULT is not backpressure and must not be retried away.
 expect_fail 'ack=4' env SWD_FAKE_FAULT_AT=200 "${flasher[@]}" "$fw"
-if grep -q 'CPU running' "$log"; then
-    echo "failed run resumed the CPU" >&2
+if grep -q 'Resuming CPU\|Resetting CPU' "$log"; then
+    echo "failed run let the CPU run" >&2
     exit 1
 fi
 # Transfer 38 clears ERASEEN after the first page erase
 expect_fail 'Erase failed' env SWD_FAKE_FAULT_AT=38 "${flasher[@]}" -e "$fw"
-# Transfer 94 resumes the CPU after erasing the image's four pages
-expect_fail 'CPU resume failed' env SWD_FAKE_FAULT_AT=94 "${flasher[@]}" -e "$fw"
+# Transfer 94 resumes the CPU before the reset, after erasing the image's
+# four pages
+expect_fail 'CPU reset failed' env SWD_FAKE_FAULT_AT=94 "${flasher[@]}" -e "$fw"
 expect_fail 'Unexpected IDCODE' env SWD_FAKE_IDCODE=0x12345678 "${flasher[@]}" -d
 expect_fail 'Verify mismatch' "${flasher[@]}" -v "$fw"
 expect_fail 'mutually exclusive' "${flasher[@]}" -e -v "$fw"
