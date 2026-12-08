@@ -62,5 +62,11 @@ expect_fail 'Erase failed' env SWD_FAKE_FAULT_AT=38 "${flasher[@]}" -e "$fw"
 expect_fail 'CPU reset failed' env SWD_FAKE_FAULT_AT=94 "${flasher[@]}" -e "$fw"
 expect_fail 'Unexpected IDCODE' env SWD_FAKE_IDCODE=0x12345678 "${flasher[@]}" -d
 expect_fail 'Verify mismatch' "${flasher[@]}" -v "$fw"
+
+# The fake flash comes up holding 0x5A ('Z'). Only the image bytes are
+# compared, not the rest of the last word.
+printf Z > "$out/z.bin"
+"${flasher[@]}" -v "$out/z.bin" > "$log"
+grep -q 'Verification passed' "$log"
 expect_fail 'mutually exclusive' "${flasher[@]}" -e -v "$fw"
 expect_fail 'No such file' "${flasher[@]}" "$out/no-such-file.bin"
