@@ -237,20 +237,23 @@ int main(int argc, char **argv)
     }
     printf("[+] CPU halted.\n");
 
-    if (sim3u_init(ctx) != 0) {
+    /* A failed init leaves the flash as it was, so the CPU may run on */
+    int changed = 0;
+    ret = sim3u_init(ctx);
+    if (ret != 0) {
         fprintf(stderr, "[!] Device init failed\n");
-        goto out;
+    } else {
+        changed = !o.verify_only;
+        ret = flash(ctx, &o, fw, size);
     }
 
-    ret = flash(ctx, &o, fw, size);
-
     /* A partly erased or written image must not run */
-    if (ret != 0 && !o.verify_only) {
+    if (ret != 0 && changed) {
         fprintf(stderr, "[!] Keeping CPU halted\n");
         goto out;
     }
 
-    if (!o.keep_halted && o.verify_only) {
+    if (!o.keep_halted && !changed) {
         printf("[*] Resuming CPU...\n");
         if (swd_run(ctx) != 0) {
             fprintf(stderr, "[!] CPU resume failed\n");
@@ -261,7 +264,7 @@ int main(int argc, char **argv)
     }
 
     /* The old program counter is meaningless in the new image */
-    if (!o.keep_halted && !o.verify_only) {
+    if (!o.keep_halted && changed) {
         printf("[*] Resetting CPU...\n");
         if (swd_reset(ctx) != 0) {
             fprintf(stderr, "[!] CPU reset failed\n");
